@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Compiled output
+dist/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Test output
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Editor-specific folders
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp

@@ -1,0 +1,25 @@
+# Local container run of the API. Values are interpolated from `.env` (see
+# `.env.example`); only the variables listed under `environment` reach the
+# container, so nothing else in `.env` leaks in.
+name: secret-diary
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: secret-diary-api:local
+    ports:
+      - "3000:3000"
+    environment:
+      # Pinned: the container always runs the production build on port 3000.
+      # The port mapping above and the image HEALTHCHECK both depend on it, and
+      # a local `.env` with NODE_ENV=development must not change the container.
+      NODE_ENV: production
+      PORT: "3000"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Health: inherited from the image HEALTHCHECK (GET /health/live).
+    # User: inherited from the image (non-root `node`).
+    # Longer than the app's 10s forced-shutdown timer, so `docker compose down`
+    # lets the app close gracefully before Docker sends SIGKILL.
+    stop_grace_period: 15s

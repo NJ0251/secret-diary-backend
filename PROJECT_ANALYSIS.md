@@ -2,7 +2,7 @@
 
 **Original analysis:** 2026-11-28
 **Last updated:** 2026-12-07 (after tooling milestones M1–M5)
-**Branch:** `main` (HEAD `a1e895a`, plus uncommitted work)
+**Branch:** `main` (HEAD `018d45e`, pushed to `origin/main`); S6 fix on `fix/http-body-error-status`, not yet pushed
 **Remote:** `github.com/NJ0107/secret-diary-backend`
 **Runtime checked:** Node v22.19.0, npm 11.19.1, TypeScript 6.0.3, Docker 29.10.1
 
@@ -24,11 +24,11 @@ The **tooling foundation is now in place** (tooling milestones M1–M5, all comp
 | M2  | Automated testing | ✅ Done, verified locally | Vitest + Supertest: 20 tests, all passing (including fixed S6 400/413 checks); `npm run typecheck` covers tests |
 | M3  | Docker            | ✅ Done, verified locally | Multi-stage image builds, runs as non-root, becomes healthy, shuts down cleanly on SIGTERM                      |
 | M4  | Docker Compose    | ✅ Done, verified locally | `docker compose up --wait` reaches healthy; health and 404 endpoints respond                                    |
-| M5  | GitHub Actions CI | ✅ Done, verified locally | `.github/workflows/ci.yml` exists; every step passes locally. **Not yet run on GitHub.**                        |
+| M5  | GitHub Actions CI | ✅ Done, verified locally | `.github/workflows/ci.yml` passes locally. **Hosted runs blocked by an account-level Actions restriction.**     |
 
 Coverage: **95.23% statements, 86.66% branches, 100% functions, 95.23% lines.**
 
-All of this work is still **uncommitted**. The two error-handling bugs (malformed JSON and oversized bodies returned 500 instead of 400/413, see S6) are fixed.
+All of this work is committed (`7227d0d`..`018d45e`) and pushed to `origin/main`. The two error-handling bugs (malformed JSON and oversized bodies returned 500 instead of 400/413, see S6) are fixed.
 
 **Production readiness:** not production-ready. The tooling is in place, but there are no diary features, no auth and no persistence yet.
 
@@ -124,14 +124,14 @@ These are application foundation items, labelled F0–F8 so they aren't confused
 | #   | Item                                       | Status                        | Notes                                                                  |
 | --- | ------------------------------------------ | ----------------------------- | ---------------------------------------------------------------------- |
 | F0  | Project init (npm, TS, `.gitignore`)       | ✅ Committed                  | `032eafc`                                                              |
-| F1  | App/server split and graceful shutdown     | ✅ Code done, **uncommitted** | `app.ts`, `server.ts`                                                  |
-| F2  | Validated env config                       | ✅ Uncommitted                | `config/env.ts`                                                        |
-| F3  | Structured logging and request correlation | ✅ Uncommitted                | `config/logger.ts`, `request-id.ts`, pino-http                         |
-| F4  | Baseline security middleware               | ✅ Uncommitted                | helmet, body limit, `x-powered-by` off (CORS still open)               |
-| F5  | Health endpoints                           | ✅ Uncommitted                | `/health/live` and `/health/ready` (readiness is a stub)               |
+| F1  | App/server split and graceful shutdown     | ✅ Committed/pushed `19a49e3` | `app.ts`, `server.ts`                                                  |
+| F2  | Validated env config                       | ✅ Committed/pushed `19a49e3` | `config/env.ts`                                                        |
+| F3  | Structured logging and request correlation | ✅ Committed/pushed `19a49e3` | `config/logger.ts`, `request-id.ts`, pino-http                         |
+| F4  | Baseline security middleware               | ✅ Committed/pushed `19a49e3` | helmet, body limit, `x-powered-by` off (CORS still open)               |
+| F5  | Health endpoints                           | ✅ Committed/pushed `19a49e3` | `/health/live` and `/health/ready` (readiness is a stub)               |
 | F6  | 404 and error handler with JSON envelope   | ✅ Done                       | Malformed JSON → 400, oversized body → 413, others → 500 (S6 fixed)    |
-| F7  | TypeScript build                           | ✅ Uncommitted                | `npm run typecheck` and `npm run build` pass **[verified 2026-12-07]** |
-| F8  | Lint/format/test tooling                   | ✅ Uncommitted                | Working since tooling milestones M1–M2 (see §4, §5)                    |
+| F7  | TypeScript build                           | ✅ Committed/pushed `4a12e8e` | `npm run typecheck` and `npm run build` pass **[verified 2026-12-07]** |
+| F8  | Lint/format/test tooling                   | ✅ Committed/pushed `4a12e8e` | Working since tooling milestones M1–M2 (see §4, §5)                    |
 
 ---
 
@@ -141,8 +141,8 @@ Listed in rough dependency order.
 
 ### 3.1 Repository hygiene
 
-- **Most of the code is uncommitted.** `app.ts`, `config/`, `middlewares/`, `routes/`, `tests/`, and all the tool, Docker and CI configs are untracked.
-- ~~Build output is committed in `src/`.~~ **Resolved in the working tree (M1):** the stale `src/server.js`, `server.d.ts` and `.map` files are deleted. The deletion still needs to be committed. Builds now go to `dist/` via `tsconfig.build.json`.
+- ~~Most of the code is uncommitted.~~ **Resolved:** `app.ts`, `config/`, `middlewares/`, `routes/`, `tests/`, and all the tool, Docker and CI configs are committed (`19a49e3`..`018d45e`) and pushed to `origin/main`.
+- ~~Build output is committed in `src/`.~~ **Resolved (M1):** the stale `src/server.js`, `server.d.ts` and `.map` files were deleted in `7227d0d`. Builds now go to `dist/` via `tsconfig.build.json`.
 - **Empty folders aren't tracked.** Git doesn't store empty directories, so the planned layer folders won't exist in a fresh clone.
 - **The README has 3 lines.** There are no setup steps, env var docs, API docs or scripts reference.
 - ~~There is no `.env.example`.~~ **Resolved (M4):** `.env.example` lists `NODE_ENV`, `PORT` and `LOG_LEVEL`.
@@ -278,7 +278,7 @@ Listed in rough dependency order.
 
 ## 7. CI/CD Setup
 
-**CI added in tooling milestone M5. Every step passes locally, but the workflow has not yet run on GitHub.** There is no CD (deployment or publishing).
+**CI added in tooling milestone M5. Every step passes locally, but hosted runs on GitHub are blocked by an account-level GitHub Actions restriction.** There is no CD (deployment or publishing).
 
 ### `.github/workflows/ci.yml`
 
@@ -289,7 +289,7 @@ Listed in rough dependency order.
 
 ### Still to do
 
-- Confirm the first run on GitHub (triggers, npm cache, Linux runner, job ordering).
+- Confirm the first hosted run on GitHub once the account-level Actions restriction is lifted (triggers, npm cache, Linux runner, job ordering).
 - Add `npm audit --audit-level=high` or the GitHub dependency-review action on PRs.
 - Add a Postgres service container once the DB exists.
 - Push the image to GHCR on tag or main, once publishing is wanted.
@@ -357,15 +357,15 @@ Ordered by severity. Items marked **[verified]** were reproduced against the run
 | Testing                 | 3           | 20 tests, all passing, coverage thresholds enforced; env and logger untested                                |
 | Code quality tooling    | 4           | ESLint, Prettier and typecheck pass; no pre-commit hooks                                                    |
 | Containerization        | 3.5         | Multi-stage, non-root, healthcheck, graceful stop verified; no DB service yet                               |
-| CI/CD                   | 2           | CI workflow exists and passes locally, not yet run on GitHub; no audit step, no CD                          |
+| CI/CD                   | 2           | CI workflow passes locally; hosted runs blocked by account Actions restriction; no audit step, no CD        |
 | Documentation           | 0.5         | 3-line README                                                                                               |
-| Version control hygiene | 1.5         | Stale build artifacts removed from the working tree; all M1–M5 work still uncommitted                       |
+| Version control hygiene | 1.5         | Stale build artifacts removed; M1–M5 work committed in logical commits and pushed                           |
 
 Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation and Version control hygiene were updated on 2026-12-07. The other dimensions are unchanged because the application code hasn't changed.
 
 **Overall: not production-ready.**
 
-**Production blockers:** no core features, no auth, no persistence, open CORS, no rate limiting, and CI not yet proven on GitHub.
+**Production blockers:** no core features, no auth, no persistence, open CORS, no rate limiting, and CI not yet run on GitHub (blocked by an account-level Actions restriction).
 
 **What's good:** the foundations (env validation, structured logging, graceful shutdown, testable app module, strict TS) are the right ones. Moving from here to production is additive work; nothing needs to be rewritten.
 
@@ -381,7 +381,7 @@ Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation
 4. ✅ Add `tsconfig.build.json`, so `dist/` only contains app code and tests still get type-checked.
 5. ✅ `npm run format:check` and `npm run lint` pass cleanly.
 6. ✅ Add `.env.example`. ⬜ `.editorconfig` is still missing.
-7. ⬜ **Commit** the current work in logical commits.
+7. ✅ **Commit** the current work in logical commits (`7227d0d`..`018d45e`).
 
 ### Phase 1: Harden the existing code and add tests (1–2 days)
 
@@ -396,7 +396,7 @@ Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation
 
 ### Phase 2: CI and containers (mostly done in tooling milestones M3–M5)
 
-1. ✅ GitHub Actions `ci.yml`: format check, lint, typecheck, test with coverage, build, Docker build. ⬜ Verify on GitHub. ⬜ Add an audit step.
+1. ✅ GitHub Actions `ci.yml`: format check, lint, typecheck, test with coverage, build, Docker build. ⬜ Verify on GitHub (blocked by an account-level Actions restriction). ⬜ Add an audit step.
 2. ✅ Multi-stage `Dockerfile`, `.dockerignore` and `compose.yaml`. ⬜ Add Postgres to Compose (Phase 3).
 3. ⬜ Dependabot and CodeQL; branch protection on `main` requiring the `quality` and `docker` checks.
 
@@ -446,7 +446,7 @@ Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation
 | `docker compose up --wait`              | ✅ healthy; `/health/live` 200, `/health/ready` 200, unknown route 404; runs as `node`                   |
 | `docker compose stop`                   | ✅ SIGTERM → "HTTP server closed", exit 0                                                                |
 | `npm audit --omit=dev` / `npm audit`    | ✅ 0 vulnerabilities (after `npm audit fix`)                                                             |
-| GitHub Actions run                      | ⬜ Not yet verified (nothing pushed)                                                                     |
+| GitHub Actions run                      | ⬜ Blocked by an account-level GitHub Actions restriction                                                |
 
 ### Appendix B: Original commands and results (2026-11-28, before M1)
 

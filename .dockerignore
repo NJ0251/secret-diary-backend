@@ -1,0 +1,35 @@
+# Rebuilt inside the image (local node_modules has Windows-native binaries)
+node_modules
+dist
+coverage
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# VCS, editor, OS
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.log
+
+# Dev-only files not needed to build or run
+tests
+vitest.config.ts
+eslint.config.js
+.prettierrc.json
+.prettierignore
+README.md
+PROJECT_ANALYSIS.md
+Dockerfile
+.dockerignore
+compose*.yaml
+compose*.yml
+docker-compose*.yaml
+docker-compose*.yml
+.github

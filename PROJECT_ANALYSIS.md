@@ -1,8 +1,9 @@
 # Secret Diary API — Project Analysis
 
 **Original analysis:** 2026-11-28
-**Last updated:** 2026-12-07 (after tooling milestones M1–M5)
-**Branch:** `main` (HEAD `018d45e`, pushed to `origin/main`); S6 fix on `fix/http-body-error-status`, not yet pushed
+**Last updated:** 2026-12-07 (after tooling milestones M1–M5 and the S6 fix)
+**Branch:** `main`. M1–M5 are committed and pushed (`7227d0d`..`018d45e`). The S6 fix (malformed JSON → 400, oversized body → 413) is merged into `main` (`211508d`).
+**CI:** GitHub Actions is implemented and verified locally; hosted runs remain blocked by an account-level GitHub Actions restriction.
 **Remote:** `github.com/NJ0107/secret-diary-backend`
 **Runtime checked:** Node v22.19.0, npm 11.19.1, TypeScript 6.0.3, Docker 29.10.1
 

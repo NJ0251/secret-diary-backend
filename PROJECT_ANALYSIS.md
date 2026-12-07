@@ -2,7 +2,7 @@
 
 **Original analysis:** 2026-11-28
 **Last updated:** 2026-12-07 (after tooling milestones M1–M5)
-**Branch:** `main` (HEAD `a1e895a`, plus uncommitted work)
+**Branch:** `main` (HEAD `018d45e`, pushed to `origin/main`); S6 fix on `fix/http-body-error-status`, not yet pushed
 **Remote:** `github.com/NJ0107/secret-diary-backend`
 **Runtime checked:** Node v22.19.0, npm 11.19.1, TypeScript 6.0.3, Docker 29.10.1
 
@@ -21,14 +21,14 @@ The **tooling foundation is now in place** (tooling milestones M1–M5, all comp
 | #   | Tooling milestone | Status                    | Result                                                                                                          |
 | --- | ----------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | M1  | ESLint + Prettier | ✅ Done, verified locally | Configs at the repo root; `npm run lint` and `npm run format:check` pass                                        |
-| M2  | Automated testing | ✅ Done, verified locally | Vitest + Supertest: 20 tests (18 passing, 2 expected failures for known bugs); `npm run typecheck` covers tests |
+| M2  | Automated testing | ✅ Done, verified locally | Vitest + Supertest: 20 tests, all passing (including fixed S6 400/413 checks); `npm run typecheck` covers tests |
 | M3  | Docker            | ✅ Done, verified locally | Multi-stage image builds, runs as non-root, becomes healthy, shuts down cleanly on SIGTERM                      |
 | M4  | Docker Compose    | ✅ Done, verified locally | `docker compose up --wait` reaches healthy; health and 404 endpoints respond                                    |
-| M5  | GitHub Actions CI | ✅ Done, verified locally | `.github/workflows/ci.yml` exists; every step passes locally. **Not yet run on GitHub.**                        |
+| M5  | GitHub Actions CI | ✅ Done, verified locally | `.github/workflows/ci.yml` passes locally. **Hosted runs blocked by an account-level Actions restriction.**     |
 
-Coverage: **93.75% statements, 75% branches, 100% functions, 93.75% lines.**
+Coverage: **95.23% statements, 86.66% branches, 100% functions, 95.23% lines.**
 
-All of this work is still **uncommitted**. The two known error-handling bugs (malformed JSON and oversized bodies return 500 instead of 400/413, see S6) are still open.
+All of this work is committed (`7227d0d`..`018d45e`) and pushed to `origin/main`. The two error-handling bugs (malformed JSON and oversized bodies returned 500 instead of 400/413, see S6) are fixed.
 
 **Production readiness:** not production-ready. The tooling is in place, but there are no diary features, no auth and no persistence yet.
 
@@ -124,14 +124,14 @@ These are application foundation items, labelled F0–F8 so they aren't confused
 | #   | Item                                       | Status                        | Notes                                                                  |
 | --- | ------------------------------------------ | ----------------------------- | ---------------------------------------------------------------------- |
 | F0  | Project init (npm, TS, `.gitignore`)       | ✅ Committed                  | `032eafc`                                                              |
-| F1  | App/server split and graceful shutdown     | ✅ Code done, **uncommitted** | `app.ts`, `server.ts`                                                  |
-| F2  | Validated env config                       | ✅ Uncommitted                | `config/env.ts`                                                        |
-| F3  | Structured logging and request correlation | ✅ Uncommitted                | `config/logger.ts`, `request-id.ts`, pino-http                         |
-| F4  | Baseline security middleware               | ✅ Uncommitted                | helmet, body limit, `x-powered-by` off (CORS still open)               |
-| F5  | Health endpoints                           | ✅ Uncommitted                | `/health/live` and `/health/ready` (readiness is a stub)               |
-| F6  | 404 and error handler with JSON envelope   | ⚠ Partial                     | Works, but turns every error into a 500 (see §8, S6)                   |
-| F7  | TypeScript build                           | ✅ Uncommitted                | `npm run typecheck` and `npm run build` pass **[verified 2026-12-07]** |
-| F8  | Lint/format/test tooling                   | ✅ Uncommitted                | Working since tooling milestones M1–M2 (see §4, §5)                    |
+| F1  | App/server split and graceful shutdown     | ✅ Committed/pushed `19a49e3` | `app.ts`, `server.ts`                                                  |
+| F2  | Validated env config                       | ✅ Committed/pushed `19a49e3` | `config/env.ts`                                                        |
+| F3  | Structured logging and request correlation | ✅ Committed/pushed `19a49e3` | `config/logger.ts`, `request-id.ts`, pino-http                         |
+| F4  | Baseline security middleware               | ✅ Committed/pushed `19a49e3` | helmet, body limit, `x-powered-by` off (CORS still open)               |
+| F5  | Health endpoints                           | ✅ Committed/pushed `19a49e3` | `/health/live` and `/health/ready` (readiness is a stub)               |
+| F6  | 404 and error handler with JSON envelope   | ✅ Done                       | Malformed JSON → 400, oversized body → 413, others → 500 (S6 fixed)    |
+| F7  | TypeScript build                           | ✅ Committed/pushed `4a12e8e` | `npm run typecheck` and `npm run build` pass **[verified 2026-12-07]** |
+| F8  | Lint/format/test tooling                   | ✅ Committed/pushed `4a12e8e` | Working since tooling milestones M1–M2 (see §4, §5)                    |
 
 ---
 
@@ -141,8 +141,8 @@ Listed in rough dependency order.
 
 ### 3.1 Repository hygiene
 
-- **Most of the code is uncommitted.** `app.ts`, `config/`, `middlewares/`, `routes/`, `tests/`, and all the tool, Docker and CI configs are untracked.
-- ~~Build output is committed in `src/`.~~ **Resolved in the working tree (M1):** the stale `src/server.js`, `server.d.ts` and `.map` files are deleted. The deletion still needs to be committed. Builds now go to `dist/` via `tsconfig.build.json`.
+- ~~Most of the code is uncommitted.~~ **Resolved:** `app.ts`, `config/`, `middlewares/`, `routes/`, `tests/`, and all the tool, Docker and CI configs are committed (`19a49e3`..`018d45e`) and pushed to `origin/main`.
+- ~~Build output is committed in `src/`.~~ **Resolved (M1):** the stale `src/server.js`, `server.d.ts` and `.map` files were deleted in `7227d0d`. Builds now go to `dist/` via `tsconfig.build.json`.
 - **Empty folders aren't tracked.** Git doesn't store empty directories, so the planned layer folders won't exist in a fresh clone.
 - **The README has 3 lines.** There are no setup steps, env var docs, API docs or scripts reference.
 - ~~There is no `.env.example`.~~ **Resolved (M4):** `.env.example` lists `NODE_ENV`, `PORT` and `LOG_LEVEL`.
@@ -151,7 +151,7 @@ Listed in rough dependency order.
 ### 3.2 Error model (`src/errors/`, empty)
 
 - No `AppError`/`HttpError` class hierarchy (`NotFoundError`, `ValidationError`, `UnauthorizedError`, `ConflictError`, etc.).
-- The error handler doesn't map known errors to their status codes: Zod errors to 400, body-parser errors to their own `status`, and app errors to their own status.
+- The error handler maps only the two body-parser errors (malformed JSON → 400 `INVALID_JSON`, oversized body → 413 `PAYLOAD_TOO_LARGE`). Zod errors and app errors are not mapped to their status codes yet.
 
 ### 3.3 Persistence layer (`src/repositories/`, empty)
 
@@ -191,10 +191,10 @@ Listed in rough dependency order.
 
 - Vitest 5 + Supertest, configured in the root `vitest.config.ts` (`tests/**/*.test.ts`, `LOG_LEVEL=fatal` during tests).
 - Scripts: `test`, `test:watch`, `test:coverage`.
-- **5 test files, 20 tests: 18 passing and 2 expected failures** (`it.fails`) that document the known 400/413 bugs (S6). When those bugs are fixed, `it.fails` must be changed to `it`.
+- **5 test files, 20 tests, all passing**, including the malformed JSON (400) and oversized body (413) cases (S6).
 - `tsconfig.json` is no-emit and includes `tests/`, so `npm run typecheck` type-checks the tests. `tsconfig.build.json` emits only `src/` into `dist/`.
-- Coverage (v8, `src/**/*.ts`, excluding the `server.ts` entry point): **93.75% statements, 75% branches, 100% functions, 93.75% lines.** The only uncovered code is the invalid-env exit path in `src/config/env.ts` (lines 15–17).
-- Coverage thresholds are enforced in `vitest.config.ts`: statements 90, lines 90, functions 90, branches 70. Branches have little headroom (4 branches in total).
+- Coverage (v8, `src/**/*.ts`, excluding the `server.ts` entry point): **95.23% statements, 86.66% branches, 100% functions, 95.23% lines.** The only uncovered code is the invalid-env exit path in `src/config/env.ts` (lines 15–17) and the non-string `type` branch in `src/middlewares/error-handler.ts` (line 28).
+- Coverage thresholds are enforced in `vitest.config.ts`: statements 90, lines 90, functions 90, branches 70. Branches: 13 of 15 covered.
 
 ### Test status by area
 
@@ -204,7 +204,7 @@ Listed in rough dependency order.
 | `GET /health/ready` | ✅ 200 now; a 503 test is needed once the DB exists                                                                                                     |
 | Not found           | ✅ 404 `ROUTE_NOT_FOUND` envelope, method and query string in the message, unknown path under a known router                                            |
 | Request ID          | ✅ Generates a UUID v4, unique per request, echoes and trims a supplied ID, replaces a blank one. ❌ No test yet for oversized or invalid IDs (S5)      |
-| Error handler       | ✅ 500 envelope for sync and async errors without leaking message or stack. ⚠ **Malformed JSON → 400** and **oversized body → 413** are `it.fails` (S6) |
+| Error handler       | ✅ 500 envelope for sync and async errors without leaking message or stack. ✅ **Malformed JSON → 400** and **oversized body → 413** are now fixed (S6) |
 | Security headers    | ✅ helmet headers present (including on error responses); `x-powered-by` absent                                                                         |
 | Env config          | ❌ Not tested. Refactor `env.ts` into a pure `parseEnv()` so it can be tested without `process.exit`                                                    |
 | Logger              | ❌ Not tested (redaction of `authorization` and `cookie`)                                                                                               |
@@ -278,7 +278,7 @@ Listed in rough dependency order.
 
 ## 7. CI/CD Setup
 
-**CI added in tooling milestone M5. Every step passes locally, but the workflow has not yet run on GitHub.** There is no CD (deployment or publishing).
+**CI added in tooling milestone M5. Every step passes locally, but hosted runs on GitHub are blocked by an account-level GitHub Actions restriction.** There is no CD (deployment or publishing).
 
 ### `.github/workflows/ci.yml`
 
@@ -289,7 +289,7 @@ Listed in rough dependency order.
 
 ### Still to do
 
-- Confirm the first run on GitHub (triggers, npm cache, Linux runner, job ordering).
+- Confirm the first hosted run on GitHub once the account-level Actions restriction is lifted (triggers, npm cache, Linux runner, job ordering).
 - Add `npm audit --audit-level=high` or the GitHub dependency-review action on PRs.
 - Add a Postgres service container once the DB exists.
 - Push the image to GHCR on tag or main, once publishing is wanted.
@@ -318,7 +318,7 @@ Ordered by severity. Items marked **[verified]** were reproduced against the run
 | #   | Issue                                                                      | Location                        | Detail                                                                                                                                                                                                                                                                                                                           |
 | --- | -------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S5  | **Client-controlled `x-request-id` is trusted unvalidated** **[verified]** | `request-id.ts`                 | A 3,000-character header was accepted, echoed in the response, and written into every log line. This allows log forging/pollution and header amplification. Validate it (e.g. `^[A-Za-z0-9-]{1,128}$` or UUID-only) and otherwise generate a new one.                                                                            |
-| S6  | **All errors return 500** **[verified]**                                   | `error-handler.ts`              | Malformed JSON returns **500** (should be 400). A body over 100 KB returns **500** (should be 413). This is wrong client feedback, it creates noisy error-level logs, and clients can trigger a flood of error logs at will. Respect `err.status`/`err.statusCode` when `err.expose` is true, and map `AppError` and Zod errors. |
+| S6  | ✅ **Fixed:** ~~All errors return 500~~                                    | `error-handler.ts`              | Malformed JSON now returns **400** `INVALID_JSON` and a body over 100 KB returns **413** `PAYLOAD_TOO_LARGE`, each with a fixed safe message and the request ID; both are logged at `warn` level without the raw request bodies. Other errors still return HTTP 500. Still to do: map `AppError` and Zod errors once they exist. |
 | S7  | **Error logs lose message and stack** **[verified]**                       | `error-handler.ts`, `server.ts` | Errors are logged under the key `error`, but pino only applies its error serializer to `err`. In the logs, the JSON parse error had **no `message` and no `stack`**. Log as `{ err: error }`, or set `serializers: { error: pino.stdSerializers.err }`.                                                                          |
 | S8  | **Redaction only covers top-level keys**                                   | `logger.ts`                     | `"password"` matches only a root-level `password`. A nested `req.body.password` or `user.passwordHash` would be logged in clear text. Use wildcard paths such as `*.password`, `*.passwordHash` and `res.headers["set-cookie"]`.                                                                                                 |
 | S9  | **`trust proxy` not configured**                                           | `app.ts`                        | Behind a load balancer, `req.ip` will be the proxy's IP. That breaks IP-based rate limiting and makes logs inaccurate. Set `app.set("trust proxy", <hops>)` from env.                                                                                                                                                            |
@@ -352,20 +352,20 @@ Ordered by severity. Items marked **[verified]** were reproduced against the run
 | Code structure          | 4           | Clean layering, app/server split, strict TS                                                                 |
 | Configuration           | 3           | Zod-validated env; missing `.env.example`, DB, CORS and secrets config                                      |
 | Observability           | 2.5         | pino and request IDs are good; error serialization is broken, there are no metrics, and readiness is a stub |
-| Error handling          | 1.5         | Envelope is good; status mapping is broken (400 and 413 become 500)                                         |
+| Error handling          | 1.5         | Envelope is good; malformed JSON → 400 and oversized body → 413; no `AppError`/Zod mapping yet              |
 | Security                | 1           | helmet and body limit only; CORS is open, and there's no auth, rate limiting or encryption                  |
-| Testing                 | 3           | 20 tests (18 pass, 2 expected failures), coverage thresholds enforced; env and logger untested              |
+| Testing                 | 3           | 20 tests, all passing, coverage thresholds enforced; env and logger untested                                |
 | Code quality tooling    | 4           | ESLint, Prettier and typecheck pass; no pre-commit hooks                                                    |
 | Containerization        | 3.5         | Multi-stage, non-root, healthcheck, graceful stop verified; no DB service yet                               |
-| CI/CD                   | 2           | CI workflow exists and passes locally, not yet run on GitHub; no audit step, no CD                          |
+| CI/CD                   | 2           | CI workflow passes locally; hosted runs blocked by account Actions restriction; no audit step, no CD        |
 | Documentation           | 0.5         | 3-line README                                                                                               |
-| Version control hygiene | 1.5         | Stale build artifacts removed from the working tree; all M1–M5 work still uncommitted                       |
+| Version control hygiene | 1.5         | Stale build artifacts removed; M1–M5 work committed in logical commits and pushed                           |
 
 Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation and Version control hygiene were updated on 2026-12-07. The other dimensions are unchanged because the application code hasn't changed.
 
 **Overall: not production-ready.**
 
-**Production blockers:** no core features, no auth, no persistence, open CORS, no rate limiting, the 400/413 error-handling bugs (S6), and CI not yet proven on GitHub.
+**Production blockers:** no core features, no auth, no persistence, open CORS, no rate limiting, and CI not yet run on GitHub (blocked by an account-level Actions restriction).
 
 **What's good:** the foundations (env validation, structured logging, graceful shutdown, testable app module, strict TS) are the right ones. Moving from here to production is additive work; nothing needs to be rewritten.
 
@@ -381,22 +381,22 @@ Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation
 4. ✅ Add `tsconfig.build.json`, so `dist/` only contains app code and tests still get type-checked.
 5. ✅ `npm run format:check` and `npm run lint` pass cleanly.
 6. ✅ Add `.env.example`. ⬜ `.editorconfig` is still missing.
-7. ⬜ **Commit** the current work in logical commits.
+7. ✅ **Commit** the current work in logical commits (`7227d0d`..`018d45e`).
 
 ### Phase 1: Harden the existing code and add tests (1–2 days)
 
-1. Error handling: add an `AppError` hierarchy in `src/errors/`, respect `err.status` with `expose`, map Zod errors to 400, and only log 5xx at `error` level. _(Fixes S6.)_
+1. Error handling: add an `AppError` hierarchy in `src/errors/`, respect `err.status` with `expose`, map Zod errors to 400, and only log 5xx at `error` level. _(The 400/413 part of S6 is already fixed.)_
 2. Log errors under `err` and use wildcard redaction paths. _(Fixes S7 and S8.)_
 3. Validate or replace `x-request-id`. _(Fixes S5.)_
 4. Add a CORS allow-list from env and configure `trust proxy`. _(Fixes S2 and S9.)_
 5. Add process-level error handlers and a re-entrancy guard on shutdown. _(Fixes S10.)_
 6. Refactor `env.ts` into a pure `parseEnv()` for testability.
-7. Write the remaining tests listed in §4 (env config, logger redaction, oversized `x-request-id`), and change the two `it.fails` tests to `it` once S6 is fixed.
+7. Write the remaining tests listed in §4 (env config, logger redaction, oversized `x-request-id`).
 8. Add husky and lint-staged pre-commit hooks.
 
 ### Phase 2: CI and containers (mostly done in tooling milestones M3–M5)
 
-1. ✅ GitHub Actions `ci.yml`: format check, lint, typecheck, test with coverage, build, Docker build. ⬜ Verify on GitHub. ⬜ Add an audit step.
+1. ✅ GitHub Actions `ci.yml`: format check, lint, typecheck, test with coverage, build, Docker build. ⬜ Verify on GitHub (blocked by an account-level Actions restriction). ⬜ Add an audit step.
 2. ✅ Multi-stage `Dockerfile`, `.dockerignore` and `compose.yaml`. ⬜ Add Postgres to Compose (Phase 3).
 3. ⬜ Dependabot and CodeQL; branch protection on `main` requiring the `quality` and `docker` checks.
 
@@ -440,13 +440,13 @@ Scores for Testing, Code quality tooling, Containerization, CI/CD, Documentation
 | `npm run format:check`                  | ✅ All matched files use Prettier code style                                                             |
 | `npm run lint`                          | ✅ exit 0                                                                                                |
 | `npm run typecheck`                     | ✅ exit 0                                                                                                |
-| `npm run test:coverage`                 | ✅ 20 tests: 18 passed, 2 expected failures; 93.75 / 75 / 100 / 93.75 (stmts / branches / funcs / lines) |
+| `npm run test:coverage`                 | ✅ 20 tests, all passing; thresholds met; 95.23 / 86.66 / 100 / 95.23 (stmts / branches / funcs / lines) |
 | `npm run build`                         | ✅ exit 0; `dist/` contains only compiled `src/`                                                         |
 | `docker build -t secret-diary-api:ci .` | ✅ 258 MB on disk, 63.5 MB content                                                                       |
 | `docker compose up --wait`              | ✅ healthy; `/health/live` 200, `/health/ready` 200, unknown route 404; runs as `node`                   |
 | `docker compose stop`                   | ✅ SIGTERM → "HTTP server closed", exit 0                                                                |
 | `npm audit --omit=dev` / `npm audit`    | ✅ 0 vulnerabilities (after `npm audit fix`)                                                             |
-| GitHub Actions run                      | ⬜ Not yet verified (nothing pushed)                                                                     |
+| GitHub Actions run                      | ⬜ Blocked by an account-level GitHub Actions restriction                                                |
 
 ### Appendix B: Original commands and results (2026-11-28, before M1)
 

@@ -65,28 +65,43 @@ describe("errorHandler", () => {
   });
 });
 
-/**
- * Known bugs (see PROJECT_ANALYSIS.md §8, S6): errorHandler ignores the status of
- * body-parser errors and always responds 500. These tests describe the correct
- * behaviour and are marked `it.fails` so the suite stays green until the bug is
- * fixed — at which point Vitest will flag them and `.fails` should be removed.
- */
-describe("errorHandler — known bugs", () => {
-  it.fails("responds 400 to malformed JSON (currently 500)", async () => {
+describe("errorHandler — request body errors", () => {
+  it("responds 400 INVALID_JSON to malformed JSON", async () => {
     const response = await request(app)
       .post("/health/live")
       .set("content-type", "application/json")
-      .send("{bad json");
+      .set("x-request-id", "bad-json-1")
+      .send('{"secret": "diary entry", bad json');
 
     expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: "INVALID_JSON",
+        message: "Request body must be valid JSON."
+      },
+      requestId: "bad-json-1"
+    });
+    // Neither the raw body nor parser internals may leak to the client.
+    expect(response.text).not.toContain("diary entry");
+    expect(response.text).not.toMatch(/Unexpected token|SyntaxError|at JSON\.parse/);
   });
 
-  it.fails("responds 413 to a body over the 100kb limit (currently 500)", async () => {
+  it("responds 413 PAYLOAD_TOO_LARGE to a body over the 100kb limit", async () => {
     const response = await request(app)
       .post("/health/live")
       .set("content-type", "application/json")
+      .set("x-request-id", "too-large-1")
       .send(JSON.stringify({ data: "a".repeat(200_000) }));
 
     expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: "PAYLOAD_TOO_LARGE",
+        message: "Request body is too large."
+      },
+      requestId: "too-large-1"
+    });
   });
 });

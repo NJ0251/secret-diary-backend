@@ -14,6 +14,33 @@ jobs:
   quality:
     name: quality
     runs-on: ubuntu-latest
+
+    # Throwaway PostgreSQL for the integration tests. The credentials below are
+    # CI-only placeholders for a database that exists only for this job; they
+    # are not secrets and are never used anywhere else.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: secret_diary_test
+        ports:
+          - 5432:5432
+        # The runner waits for this health check before starting the steps.
+        options: >-
+          --health-cmd "pg_isready -U ci -d secret_diary_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+
+    env:
+      # Read by vitest.config.ts. The name must end in "_test" (enforced by
+      # tests/support/global-setup.ts, which also creates
+      # secret_diary_migrations_test for the migration round-trip test).
+      TEST_DATABASE_URL: postgres://ci:ci-only-password@localhost:5432/secret_diary_test
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -38,6 +65,28 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Wait for PostgreSQL
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec "${{ job.services.postgres.id }}" pg_isready -U ci -d secret_diary_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "PostgreSQL did not become ready in time" >&2
+          exit 1
+
+      # Uses the same CLI as production (src/db/migrate.ts). The test global
+      # setup would also apply them, but a separate step shows migration
+      # failures on their own and exercises the CLI, which tests don't cover.
+      - name: Apply database migrations
+        run: npm run db:migrate && npm run db:migrate:status
+        env:
+          NODE_ENV: test
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          # The app's env schema requires a JWT secret even for migrations.
+          JWT_SECRET: ci-only-jwt-secret-not-used-for-anything-real
 
       - name: Test with coverage
         run: npm run test:coverage

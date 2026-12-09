@@ -1,6 +1,8 @@
 import type { ErrorRequestHandler, NextFunction, Request, Response } from "express";
+import { ZodError } from "zod";
 
 import { logger } from "../config/logger.js";
+import { AppError } from "../errors/app-error.js";
 
 interface ClientError {
   status: number;
@@ -31,6 +33,19 @@ function getErrorType(error: unknown): string | undefined {
   return undefined;
 }
 
+function describeError(error: unknown): { name: string; stack?: string } {
+  if (error instanceof Error) {
+    const isDatabaseError = error.name.startsWith("Sequelize");
+    // Database error messages can quote column values, so their stack (which
+    // starts with the message) is dropped too.
+    return isDatabaseError
+      ? { name: error.name }
+      : { name: error.name, stack: error.stack };
+  }
+
+  return { name: typeof error };
+}
+
 export const errorHandler: ErrorRequestHandler = (
   error: unknown,
   request: Request,
@@ -40,6 +55,32 @@ export const errorHandler: ErrorRequestHandler = (
   const errorType = getErrorType(error);
   const clientError =
     errorType === undefined ? undefined : BODY_PARSER_ERRORS.get(errorType);
+
+  if (error instanceof AppError) {
+    response.status(error.status).json({
+      success: false,
+      error: { code: error.code, message: error.message },
+      requestId: response.locals.requestId
+    });
+    return;
+  }
+
+  if (error instanceof ZodError) {
+    // Only the field path and rule message are returned, never the input value.
+    response.status(400).json({
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request validation failed.",
+        details: error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message
+        }))
+      },
+      requestId: response.locals.requestId
+    });
+    return;
+  }
 
   if (clientError) {
     // Log only the error type: body-parser errors carry the raw request body.
@@ -66,7 +107,9 @@ export const errorHandler: ErrorRequestHandler = (
 
   logger.error(
     {
-      error,
+      // Name and stack only: database errors carry SQL and bound values
+      // (`sql`, `parameters`, `original`) that may include diary content.
+      error: describeError(error),
       requestId: response.locals.requestId,
       method: request.method,
       path: request.originalUrl

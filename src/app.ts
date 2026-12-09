@@ -8,6 +8,7 @@ import { errorHandler } from "./middlewares/error-handler.js";
 import { notFound } from "./middlewares/not-found.js";
 import { requestId } from "./middlewares/request-id.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { diaryRouter } from "./routes/diary.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 
 export const app = express();
@@ -31,6 +32,7 @@ app.use(
 
 app.use("/health", healthRouter);
 app.use("/api/auth", authRouter);
+app.use("/api/diaries", diaryRouter);
 
 app.use(notFound);
 app.use(errorHandler);
